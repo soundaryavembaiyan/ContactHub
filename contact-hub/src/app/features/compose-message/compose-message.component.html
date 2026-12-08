@@ -1,0 +1,107 @@
+<div class="shell">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <span>Send Marketing Message</span><span class="sep">›</span><strong>Compose Message</strong>
+  </nav>
+
+  <div class="frame">
+    <header class="title">
+      <button type="button" class="back" aria-label="Go back">‹</button>
+      <div>
+        <h1>Customize Your Message</h1>
+        <p>Fill in the required details based on your selected template to complete the message setup.</p>
+      </div>
+    </header>
+
+    <dl class="meta">
+      @for (m of meta; track m.label) {
+        <div><dt>{{ m.label }}</dt><dd>{{ m.value }}</dd></div>
+      }
+    </dl>
+
+    <div class="body">
+      <!-- HEADER -->
+      <section class="card">
+        <h2>Header</h2>
+        @for (f of urlFields; track f.key) {
+          <div class="field">
+            <div class="lbl"><label [for]="'u-' + f.key">{{ f.label }}</label><span class="count">{{ get(f.key).length }}/2048</span></div>
+            <div class="input">
+              <input [id]="'u-' + f.key" type="url" maxlength="2048" placeholder="https://"
+                     [ngModel]="get(f.key)" (ngModelChange)="set(f.key, $event)" />
+              <button type="button" class="chip" aria-label="Insert variable">{{ '{ }' }}</button>
+            </div>
+            <p class="help">{{ f.help }}</p>
+          </div>
+        }
+        <div class="two">
+          <div class="field">
+            <label for="lat">Location Latitude</label>
+            <input id="lat" class="plain" inputmode="decimal" [class.bad]="latError()" [ngModel]="lat()" (ngModelChange)="lat.set($event)" />
+            <p class="help" [class.err]="latError()">{{ latError() || 'Latitude can be any number between -90 and 90' }}</p>
+          </div>
+          <div class="field">
+            <label for="lng">Location Longitude</label>
+            <input id="lng" class="plain" inputmode="decimal" [class.bad]="lngError()" [ngModel]="lng()" (ngModelChange)="lng.set($event)" />
+            <p class="help" [class.err]="lngError()">{{ lngError() || 'Longitude can be any number between -180 and 180' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MESSAGE -->
+      <section class="card">
+        <h2>Message</h2>
+        @for (n of [1, 2]; track n) {
+          <div class="field">
+            <label [for]="'v' + n">{{ varLabel(n) }}</label>
+            <div class="input picker-host">
+              <input [id]="'v' + n" placeholder="Enter variable content" [ngModel]="get('v' + n)" (ngModelChange)="set('v' + n, $event)" />
+              <button type="button" class="chip ghost" aria-label="Emoji">☺</button>
+              <button type="button" class="chip" [class.active]="pickerFor() === 'v' + n" aria-label="Insert attribute"
+                      aria-haspopup="listbox" [attr.aria-expanded]="pickerFor() === 'v' + n" (click)="togglePicker('v' + n, $event)">{{ '{ }' }}</button>
+
+              @if (pickerFor() === 'v' + n) {
+                <div class="popover" role="dialog" aria-label="Insert attribute" (click)="$event.stopPropagation()">
+                  <input class="search" placeholder="Search Standard Attributes"
+                         [ngModel]="pickerSearch()" (ngModelChange)="pickerSearch.set($event)" />
+                  <div class="tabs" role="tablist">
+                    <button type="button" role="tab" [class.on]="pickerTab() === 'standard'" (click)="pickerTab.set('standard')">Standard</button>
+                    <button type="button" role="tab" [class.on]="pickerTab() === 'custom'" (click)="pickerTab.set('custom')">Custom</button>
+                  </div>
+                  <ul role="listbox">
+                    @for (a of pickerItems(); track a) {
+                      <li><button type="button" role="option" (click)="insert(a)"><span class="brace">{{ '{ }' }}</span>{{ a }}</button></li>
+                    } @empty { <li class="none">No attributes found</li> }
+                  </ul>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <!-- BUTTONS -->
+      <section class="card">
+        <h2>Buttons</h2>
+        @for (p of payloadFields; track p.key) {
+          <div class="field">
+            <div class="lbl">
+              <label [for]="'p-' + p.key">{{ p.label }} <span class="info" title="More info" aria-hidden="true">ⓘ</span></label>
+              @if (p.max) { <span class="count">{{ get(p.key).length }}/{{ p.max }}</span> }
+            </div>
+            <div class="input">
+              <input [id]="'p-' + p.key" placeholder="Enter the payload" [attr.maxlength]="p.max"
+                     [ngModel]="get(p.key)" (ngModelChange)="set(p.key, $event)" />
+              <button type="button" class="chip ghost" aria-label="Emoji">☺</button>
+              <button type="button" class="chip" aria-label="Insert variable">{{ '{ }' }}</button>
+            </div>
+          </div>
+        }
+      </section>
+    </div>
+
+    <footer class="bar">
+      <button type="button" class="btn" (click)="cancel()">Cancel ✕</button>
+      <button type="button" class="btn primary" (click)="done()">Done composing ✓</button>
+    </footer>
+  </div>
+</div>

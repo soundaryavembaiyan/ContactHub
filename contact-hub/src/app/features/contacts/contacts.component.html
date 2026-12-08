@@ -1,0 +1,266 @@
+<section class="page">
+  <header class="head">
+    <div>
+      <h1>Contact Management</h1>
+      <p class="sub">Create, search, edit and delete contacts. Data is synced with the API.</p>
+    </div>
+    <button type="button" class="btn primary" (click)="openCreate()">+ New Contact</button>
+  </header>
+
+  <div class="toolbar">
+    <label class="search">
+      <span class="sr-only">Search contacts</span>
+      <input type="search" placeholder="Search by name, email or phone…" [value]="query()" (input)="onQuery($event)" />
+    </label>
+    <div class="seg" role="group" aria-label="Filter by status">
+      <button type="button" [class.on]="statusFilter() === 'all'" (click)="setStatus('all')">All</button>
+      <button type="button" [class.on]="statusFilter() === 'active'" (click)="setStatus('active')">Active</button>
+      <button type="button" [class.on]="statusFilter() === 'inactive'" (click)="setStatus('inactive')">Inactive</button>
+    </div>
+    <span class="count" aria-live="polite">{{ filtered().length }} of {{ contacts().length }}</span>
+  </div>
+
+  @if (loading()) {
+  <div class="state" role="status" aria-busy="true">
+    <span class="spinner"></span> Loading contacts…
+    <div class="skeletons">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="sk"></div> }
+    </div>
+  </div>
+  } @else if (loadError()) {
+  <div class="state error" role="alert">
+    <p>{{ loadError() }}</p>
+    <button type="button" class="btn primary" (click)="load()">Retry</button>
+  </div>
+  } @else if (!contacts().length) {
+  <div class="state">
+    <p>No contacts yet.</p>
+    <button type="button" class="btn primary" (click)="openCreate()">Add your first contact</button>
+  </div>
+  } @else if (!filtered().length) {
+  <div class="state">
+    <p>No contacts match your search.</p>
+    <button type="button" class="btn ghost" (click)="clearFilters()">Clear filters</button>
+  </div>
+  } @else {
+  <ul class="list">
+    @for (c of paged(); track c.id) {
+    <li class="card">
+      <div class="avatar" aria-hidden="true">{{ initials(c) }}</div>
+      <div class="info">
+        <strong role="button" tabindex="0" (click)="openView(c)" (keydown.enter)="openView(c)">{{ c.first_name }} {{
+          c.last_name }}</strong>
+        <span class="muted">{{ c.emailId }}</span>
+        <span class="meta">
+          <span>{{ c.mobilenumber }}</span>|<span>{{ c.gender }}, {{ c.age }}</span>
+        </span>
+      </div>
+      <span class="pill" [class.off]="!c.status">{{ c.status ? 'Active' : 'Inactive' }}</span>
+
+      <div class="menu-wrap">
+        <button type="button" class="kebab" aria-haspopup="menu" [attr.aria-expanded]="menuId() === c.id"
+          [attr.aria-label]="'Actions for ' + c.first_name" (click)="toggleMenu(c.id, $event)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="12" cy="5" r="2" />
+            <circle cx="12" cy="12" r="2" />
+            <circle cx="12" cy="19" r="2" />
+          </svg>
+        </button>
+
+        @if (menuId() === c.id) {
+        <div class="menu" role="menu" (click)="$event.stopPropagation()">
+          <button type="button" role="menuitem" (click)="closeMenu(); openView(c)">View</button>
+          <button type="button" role="menuitem" (click)="closeMenu(); openEdit(c)">Edit</button>
+          <button type="button" role="menuitem" class="danger" (click)="closeMenu(); askDelete(c)">Delete</button>
+        </div>
+        }
+      </div>
+    </li>
+    }
+  </ul>
+
+  @if (totalPages() > 1) {
+  <nav class="pager" aria-label="Pagination">
+    <span class="range">{{ rangeText() }}</span>
+    <div class="pages">
+      <button type="button" class="btn ghost sm" (click)="goTo(currentPage() - 1)"
+        [disabled]="currentPage() === 1">Previous</button>
+      @for (p of pageNumbers(); track p) {
+      <button type="button" class="num" [class.on]="p === currentPage()"
+        [attr.aria-current]="p === currentPage() ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+      }
+      <button type="button" class="btn ghost sm" (click)="goTo(currentPage() + 1)"
+        [disabled]="currentPage() === totalPages()">Next</button>
+    </div>
+  </nav>
+  }
+  }
+</section>
+
+@if (panelOpen()) {
+<div class="backdrop"></div>
+<aside class="panel" role="dialog" aria-modal="true" [attr.aria-label]="editingId() ? 'Edit Contact' : 'New Contact'">
+  <header>
+    <h2>{{ editingId() ? 'Edit Contact' : 'New Contact' }}</h2>
+    <button type="button" class="x" aria-label="Close" (click)="closePanel()">×</button>
+  </header>
+
+  @if (panelLoading()) {
+  <div class="state"><span class="spinner"></span> Loading contact…</div>
+  } @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="grid">
+      <div class="f">
+        <label for="first_name">First Name *</label>
+        <input id="first_name" formControlName="first_name" autocomplete="given-name"
+          [class.bad]="invalid('first_name')" />
+        @if (invalid('first_name')) { <small class="err">{{ error('first_name') }}</small> }
+      </div>
+      <div class="f">
+        <label for="last_name">Last Name *</label>
+        <input id="last_name" formControlName="last_name" autocomplete="family-name"
+          [class.bad]="invalid('last_name')" />
+        @if (invalid('last_name')) { <small class="err">{{ error('last_name') }}</small> }
+      </div>
+      <div class="f full">
+        <label for="emailId">Email *</label>
+        <input id="emailId" type="email" formControlName="emailId" autocomplete="email"
+          [class.bad]="invalid('emailId')" />
+        @if (invalid('emailId')) { <small class="err">{{ error('emailId') }}</small> }
+      </div>
+      <div class="f">
+        <label for="age">Age *</label>
+        <input id="age" type="number" inputmode="numeric" formControlName="age" [class.bad]="invalid('age')" />
+        @if (invalid('age')) { <small class="err">{{ error('age') }}</small> }
+      </div>
+      <div class="f">
+        <label for="gender">Gender *</label>
+        <select id="gender" formControlName="gender" [class.bad]="invalid('gender')">
+          <option value="" disabled>Select…</option>
+          <option>Male</option>
+          <option>Female</option>
+          <option>Other</option>
+        </select>
+        @if (invalid('gender')) { <small class="err">{{ error('gender') }}</small> }
+      </div>
+      <div class="f">
+        <label for="mobilenumber">Mobile Number *</label>
+        <input id="mobilenumber" inputmode="numeric" maxlength="10" formControlName="mobilenumber"
+          (input)="digitsOnly('mobilenumber', $event)" [class.bad]="invalid('mobilenumber')" />
+        @if (invalid('mobilenumber')) { <small class="err">{{ error('mobilenumber') }}</small> }
+      </div>
+      <div class="f">
+        <label for="createdAt">Created Date *</label>
+        <input id="createdAt" type="date" [max]="today" formControlName="createdAt"
+          [class.bad]="invalid('createdAt')" />
+        @if (invalid('createdAt')) { <small class="err">{{ error('createdAt') }}</small> }
+      </div>
+      <div class="f">
+        <label for="pan_no">PAN Number *</label>
+        <input id="pan_no" maxlength="10" placeholder="ABCDE1234F" formControlName="pan_no" (input)="upperPan($event)"
+          [class.bad]="invalid('pan_no')" />
+        @if (invalid('pan_no')) { <small class="err">{{ error('pan_no') }}</small> }
+      </div>
+      <div class="f">
+        <label for="adhaar_no">Aadhaar Number *</label>
+        <input id="adhaar_no" inputmode="numeric" maxlength="12" placeholder="12 digits" formControlName="adhaar_no"
+          (input)="digitsOnly('adhaar_no', $event)" [class.bad]="invalid('adhaar_no')" />
+        @if (invalid('adhaar_no')) { <small class="err">{{ error('adhaar_no') }}</small> }
+      </div>
+      <label class="switch full">
+        <input type="checkbox" formControlName="status" />
+        <span>Active contact</span>
+      </label>
+    </div>
+
+    <footer>
+      <button type="button" class="btn ghost" (click)="closePanel()" [disabled]="saving()">Cancel</button>
+      <button type="submit" class="btn primary" [disabled]="saving()">
+        @if (saving()) { <span class="spinner"></span> Saving… } @else { {{ editingId() ? 'Update' : 'Save' }} }
+      </button>
+    </footer>
+  </form>
+  }
+</aside>
+}
+
+@if (deleteTarget(); as t) {
+<div class="backdrop"></div>
+<div class="confirm" role="alertdialog" aria-modal="true" aria-label="Confirm delete">
+  <h3>Delete contact?</h3>
+  <p>{{ t.first_name }} {{ t.last_name }} will be permanently removed.</p>
+  <div class="row">
+    <button type="button" class="btn ghost" (click)="cancelDelete()" [disabled]="deleting()">Cancel</button>
+    <button type="button" class="btn danger" (click)="confirmDelete()" [disabled]="deleting()">
+      @if (deleting()) { <span class="spinner"></span> Deleting… } @else { Delete }
+    </button>
+  </div>
+</div>
+}
+
+@if (viewTarget(); as v) {
+<div class="backdrop" (click)="closeView()"></div>
+<div class="viewer" role="dialog" aria-modal="true" aria-label="Contact details">
+  <header>
+    <div class="avatar lg" aria-hidden="true">{{ initials(v) }}</div>
+    <div class="who">
+      <h2>{{ v.first_name }} {{ v.last_name }}</h2>
+      <span class="muted">{{ v.emailId }}</span>
+    </div>
+    <!-- <span class="pill" [class.off]="!v.status">{{ v.status ? 'Active' : 'Inactive' }}</span> -->
+    <button type="button" class="x" aria-label="Close" (click)="closeView()">×</button>
+  </header>
+
+  @if (viewLoading()) {
+  <div class="state"><span class="spinner"></span> Loading contact…</div>
+  } @else {
+  <dl class="details">
+    <div>
+      <dt>First name</dt>
+      <dd>{{ v.first_name }}</dd>
+    </div>
+    <div>
+      <dt>Last name</dt>
+      <dd>{{ v.last_name }}</dd>
+    </div>
+    <div>
+      <dt>Email</dt>
+      <dd>{{ v.emailId }}</dd>
+    </div>
+    <div>
+      <dt>Mobile number</dt>
+      <dd>{{ v.mobilenumber }}</dd>
+    </div>
+    <div>
+      <dt>Age</dt>
+      <dd>{{ v.age }}</dd>
+    </div>
+    <div>
+      <dt>Gender</dt>
+      <dd>{{ v.gender }}</dd>
+    </div>
+    <div>
+      <dt>Created date</dt>
+      <dd>{{ v.createdAt | date: 'dd MMM yyyy' }}</dd>
+    </div>
+    <div>
+      <dt>Status</dt>
+      <dd>{{ v.status ? 'Active' : 'Inactive' }}</dd>
+    </div>
+    <div>
+      <dt>PAN number</dt>
+      <dd>{{ v.pan_no }}</dd>
+    </div>
+    <div>
+      <dt>Aadhaar number</dt>
+      <dd>{{ spaced(v.adhaar_no) }}</dd>
+    </div>
+  </dl>
+  }
+
+  <footer>
+    <button type="button" class="btn ghost" (click)="closeView()">Close</button>
+    <button type="button" class="btn primary" (click)="editFromView()">Edit</button>
+  </footer>
+</div>
+}

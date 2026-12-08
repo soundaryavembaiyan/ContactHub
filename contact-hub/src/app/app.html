@@ -1,0 +1,13 @@
+<header class="topbar">
+  <span class="brand">ContactHub</span>
+  <nav aria-label="Primary">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Task 1 · Compose UI</a>
+    <a routerLink="/contacts" routerLinkActive="active">Task 2 · Contacts</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<app-toast-container />
