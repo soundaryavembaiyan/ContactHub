@@ -24,7 +24,7 @@ const LABELS: Record<string, string> = {
 })
 export class ContactsComponent implements OnInit {
   private readonly api = inject(ContactService);
-  private readonly toast = inject(ToastService);
+  //private readonly toast = inject(ToastService);
   private readonly fb = inject(NonNullableFormBuilder);
 
   // ---- list state
@@ -167,7 +167,7 @@ export class ContactsComponent implements OnInit {
       next: (fresh) => { this.viewTarget.set(fresh); this.viewLoading.set(false); },
       error: (e: Error) => {
         this.viewLoading.set(false);
-        this.toast.error(`${e.message} Showing the last loaded data.`);
+        this.toastr.error(`${e.message} Showing the last loaded data.`);
       },
     });
   }
